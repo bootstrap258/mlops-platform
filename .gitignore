@@ -39,3 +39,5 @@ backups/
 # Airflow runtime data and generated credentials
 airflow/logs/
 airflow/config/*.generated
+# Local alternate Git repository
+.git-sha256/
