@@ -1,0 +1,86 @@
+
+x-airflow-common: &airflow-common
+  image: mlops-airflow:3.4.1
+
+
+  environment: &airflow-common-env
+    # Executor
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+
+    # Existing PostgreSQL server, separate Airflow database
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER}:${AIRFLOW_DB_PASSWORD}@postgres:5432/${AIRFLOW_DB_NAME}
+
+    # Encryption
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY}
+
+    # Resource-conscious local configuration
+    AIRFLOW__CORE__PARALLELISM: "1"
+    AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "1"
+    AIRFLOW__CORE__MAX_ACTIVE_RUNS_PER_DAG: "1"
+    AIRFLOW__DAG_PROCESSOR__PARSING_PROCESSES: "1"
+
+    # General settings
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "admin:admin"
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/config/simple_auth_manager_passwords.json.generated
+
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./logs:/opt/airflow/logs
+    - ./config:/opt/airflow/config
+    - ./plugins:/opt/airflow/plugins
+
+  user: "${AIRFLOW_UID:-50000}:0"
+
+  networks:
+    - infrastructure
+
+services:
+
+  airflow-init:
+    <<: *airflow-common
+    container_name: mlops-airflow-init
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - airflow db migrate && airflow version
+    restart: "no"
+
+  airflow-api-server:
+    <<: *airflow-common
+    container_name: mlops-airflow-api-server
+    command: api-server
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: mlops-airflow-scheduler
+    command: scheduler
+    restart: unless-stopped
+
+    # DockerOperator communicates with the Docker daemon
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./logs:/opt/airflow/logs
+      - ./config:/opt/airflow/config
+      - ./plugins:/opt/airflow/plugins
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    container_name: mlops-airflow-dag-processor
+    command: dag-processor
+    restart: unless-stopped
+
+  airflow-triggerer:
+    <<: *airflow-common
+    container_name: mlops-airflow-triggerer
+    command: triggerer
+    restart: unless-stopped
+
+networks:
+  infrastructure:
+    external: true
+    name: infrastructure_default

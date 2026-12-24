@@ -1,0 +1,20 @@
+﻿-- ============================================================
+-- Database : model_deployment_db
+-- Project  : MLOps Platform
+-- Purpose  : Database schema definition and management
+-- ============================================================
+--
+-- This file will contain SQL schema definitions for model_deployment_db.
+--
+-- Planned sections:
+-- 1. Table definitions
+-- 2. Primary and foreign key constraints
+-- 3. Indexes
+-- 4. Relationships and constraints
+-- 5. Initial/reference data (if required)
+--
+-- IMPORTANT:
+-- Schema changes will be added here as the database design
+-- evolves. No tables or queries have been defined yet.
+--
+-- ============================================================
