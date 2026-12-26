@@ -2,9 +2,13 @@
 import type {
   FrameListResponse,
   ProcessingSegmentListResponse,
+  UploadInitiateRequest,
+  UploadInitiateResponse,
+  UploadPartUrlResponse,
   Video,
   VideoListParams,
   VideoListResponse,
+  UploadCompleteResponse,
 } from '../types/video'
 
 export async function getVideos(
@@ -48,6 +52,43 @@ export async function getVideoFrames(
         page_size: pageSize,
       },
     },
+  )
+
+  return response.data
+}
+
+
+
+
+export async function initiateVideoUpload(
+  request: UploadInitiateRequest,
+): Promise<UploadInitiateResponse> {
+  const response = await api.post<UploadInitiateResponse>(
+    '/videos/upload/initiate',
+    request,
+  )
+
+  return response.data
+}
+
+export async function getVideoPartUploadUrl(
+  videoId: string,
+  uploadSessionId: string,
+  partNumber: number,
+): Promise<UploadPartUrlResponse> {
+  const response = await api.post<UploadPartUrlResponse>(
+    `/videos/${videoId}/uploads/${uploadSessionId}/parts/${partNumber}/url`,
+  )
+
+  return response.data
+}
+
+export async function completeVideoUpload(
+  videoId: string,
+  uploadSessionId: string,
+): Promise<UploadCompleteResponse> {
+  const response = await api.post<UploadCompleteResponse>(
+    `/videos/${videoId}/uploads/${uploadSessionId}/complete`,
   )
 
   return response.data

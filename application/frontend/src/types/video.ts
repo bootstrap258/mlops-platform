@@ -76,3 +76,34 @@ export interface FrameListResponse {
   page_size: number
   total_pages: number
 }
+
+
+export interface UploadInitiateRequest {
+  original_filename: string
+  content_type: string
+  file_size_bytes: number
+}
+
+export interface UploadInitiateResponse {
+  video_id: string
+  upload_session_id: string
+  object_key: string
+  part_size_bytes: number
+  expected_parts: number
+  expires_at: string
+}
+
+export interface UploadPartUrlResponse {
+  upload_session_id: string
+  part_number: number
+  upload_url: string
+  expires_in_seconds: number
+}
+
+export interface UploadCompleteResponse {
+  video_id: string
+  upload_session_id: string
+  upload_status: string
+  object_key: string
+  file_size_bytes: number
+}
