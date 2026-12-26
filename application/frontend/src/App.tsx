@@ -5,6 +5,7 @@ import HomePage from './pages/HomePage'
 import VideoIngestionPage from './pages/video-ingestion/VideoIngestionPage'
 import VideoLibraryPage from './pages/video-ingestion/VideoLibraryPage'
 import VideoDetailsPage from './pages/video-ingestion/VideoDetailsPage'
+import VideoUploadPage from './pages/video-ingestion/VideoUploadPage'
 
 function ComingSoon() {
   return (
@@ -34,7 +35,10 @@ function App() {
           path="/video-ingestion/videos/:videoId"
           element={<VideoDetailsPage />}
         />
-        <Route path="/video-ingestion/upload" element={<ComingSoon />} />
+        <Route
+          path="/video-ingestion/upload"
+          element={<VideoUploadPage />}
+        />
         <Route path="/video-ingestion/datasets" element={<ComingSoon />} />
 
         <Route path="/training" element={<ComingSoon />} />

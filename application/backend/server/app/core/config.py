@@ -1,6 +1,7 @@
-﻿from pathlib import Path
+﻿
+from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -9,11 +10,24 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[5]
 
 
 class Settings(BaseSettings):
+    # PostgreSQL
     postgres_user: str
     postgres_password: SecretStr
     postgres_host: str = "localhost"
     postgres_port: int = 5433
     video_ingestion_db_name: str = "video_ingestion_db"
+
+    # RustFS / S3-compatible storage
+    rustfs_access_key: SecretStr
+    rustfs_secret_key: SecretStr
+    rustfs_endpoint_url: str = "http://localhost:9000"
+    rustfs_bucket: str = "mlops-datasets"
+    aws_default_region: str = "us-east-1"
+
+    # Multipart upload limits
+    max_video_size_bytes: int = Field(default=1_073_741_824, gt=0)
+    multipart_part_size_bytes: int = Field(default=5_242_880, gt=0)
+    multipart_url_expiry_seconds: int = Field(default=900, gt=0)
 
     model_config = SettingsConfigDict(
         env_file=REPOSITORY_ROOT / ".env",
