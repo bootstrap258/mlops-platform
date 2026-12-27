@@ -1,0 +1,36 @@
+services:
+  segment-planner:
+    image: mlops-video-segment-planner:dev
+    build:
+      context: ./processor/segment-planner
+      dockerfile: Dockerfile
+    container_name: mlops-video-segment-planner
+    restart: unless-stopped
+    init: true
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: video_ingestion_db
+
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KAFKA_UPLOAD_COMPLETED_TOPIC: video.upload.completed
+      KAFKA_CONSUMER_GROUP: video-segment-planner
+
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+      RUSTFS_ENDPOINT_URL: http://rustfs:9000
+      RUSTFS_BUCKET: mlops-datasets
+      AWS_DEFAULT_REGION: us-east-1
+
+    networks:
+      - infrastructure
+
+    stop_grace_period: 30s
+    mem_limit: 1g
+
+networks:
+  infrastructure:
+    external: true
+    name: infrastructure_default
