@@ -212,7 +212,18 @@ CREATE TABLE IF NOT EXISTS processing_jobs (
     video_id UUID NOT NULL
         REFERENCES videos(id) ON DELETE RESTRICT,
 
+    CONSTRAINT uq_processing_jobs_video
+        UNIQUE (video_id),
+
     status VARCHAR(30) NOT NULL DEFAULT 'QUEUED',
+
+    segmentation_status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+    segmentation_worker_id VARCHAR(255),
+    segmentation_lease_generation BIGINT NOT NULL DEFAULT 0,
+    segmentation_lease_expires_at TIMESTAMPTZ,
+    segmentation_started_at TIMESTAMPTZ,
+    segmentation_completed_at TIMESTAMPTZ,
+    segmentation_last_error TEXT,
 
     config JSONB NOT NULL DEFAULT '{}'::JSONB,
 
@@ -240,6 +251,20 @@ CREATE TABLE IF NOT EXISTS processing_jobs (
             'CANCELLED'
         )),
 
+    CONSTRAINT chk_processing_jobs_segmentation_status
+        CHECK (segmentation_status IN (
+            'PENDING', 'RUNNING', 'COMPLETED', 'FAILED'
+        )),
+
+    CONSTRAINT chk_processing_jobs_segmentation_lease
+        CHECK (
+            (segmentation_worker_id IS NULL
+                AND segmentation_lease_expires_at IS NULL)
+            OR
+            (segmentation_worker_id IS NOT NULL
+                AND segmentation_lease_expires_at IS NOT NULL)
+        ),
+
     CONSTRAINT chk_processing_jobs_counts
         CHECK (
             total_segments >= 0
@@ -252,6 +277,14 @@ CREATE TABLE IF NOT EXISTS processing_jobs (
     CONSTRAINT chk_processing_jobs_fps
         CHECK (extraction_fps IS NULL OR extraction_fps > 0)
 );
+
+CREATE INDEX idx_processing_jobs_segmentation_pending
+    ON processing_jobs (created_at)
+    WHERE segmentation_status = 'PENDING';
+
+CREATE INDEX idx_processing_jobs_segmentation_expired
+    ON processing_jobs (segmentation_lease_expires_at)
+    WHERE segmentation_status = 'RUNNING';
 
 COMMENT ON TABLE processing_jobs IS
 'Represents an execution of the video processing pipeline for a specific video.';
@@ -433,6 +466,7 @@ CREATE TABLE IF NOT EXISTS video_artifacts (
     CONSTRAINT chk_video_artifacts_type
         CHECK (artifact_type IN (
             'RAW_VIDEO',
+            'VIDEO_SEGMENT',
             'PROCESSING_MANIFEST',
             'FRAME_IMAGE',
             'FRAME_ARCHIVE'
@@ -441,6 +475,10 @@ CREATE TABLE IF NOT EXISTS video_artifacts (
     CONSTRAINT chk_video_artifacts_size
         CHECK (size_bytes IS NULL OR size_bytes >= 0)
 );
+
+CREATE UNIQUE INDEX uq_video_artifacts_segment
+    ON video_artifacts (segment_id, artifact_type)
+    WHERE artifact_type = 'VIDEO_SEGMENT';
 
 COMMENT ON TABLE video_artifacts IS
 'Catalogs binary files and manifests stored in RustFS, with their checksums and object locations.';

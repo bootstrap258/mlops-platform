@@ -1,0 +1,5 @@
+aiokafka==0.15.0
+SQLAlchemy==2.0.48
+asyncpg==0.31.0
+boto3==1.40.0
+pydantic-settings==2.13.0
