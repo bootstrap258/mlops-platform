@@ -3,14 +3,18 @@ import asyncio
 from functools import partial
 from typing import Any
 
-from app.core.config import settings
+from app.core.config import get_settings
 from app.core.storage import get_s3_client
 
 
 class VideoStorageService:
     def __init__(self) -> None:
+        settings = get_settings()
         self.client = get_s3_client()
         self.bucket = settings.rustfs_bucket
+        self.multipart_url_expiry_seconds = (
+            settings.multipart_url_expiry_seconds
+        )
 
     async def _run(self, operation: Any, **kwargs: Any) -> Any:
         return await asyncio.to_thread(
@@ -47,7 +51,7 @@ class VideoStorageService:
                 "PartNumber": part_number,
             },
             ExpiresIn=(
-                expires_in_seconds or settings.multipart_url_expiry_seconds
+                expires_in_seconds or self.multipart_url_expiry_seconds
             ),
             HttpMethod="PUT",
         )

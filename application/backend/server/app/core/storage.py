@@ -4,11 +4,12 @@ from functools import lru_cache
 import boto3
 from botocore.config import Config
 
-from app.core.config import settings
+from app.core.config import get_settings
 
 
 @lru_cache(maxsize=1)
 def get_s3_client():
+    settings = get_settings()
     return boto3.client(
         "s3",
         endpoint_url=settings.rustfs_endpoint_url,
