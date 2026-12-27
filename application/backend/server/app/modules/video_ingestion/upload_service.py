@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 
 from botocore.exceptions import ClientError
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.config import settings
+from app.core.config import get_settings
 from app.modules.video_ingestion import repository
 from app.modules.video_ingestion.schemas import (
     UploadCompleteResponse,
@@ -17,6 +17,8 @@ from app.modules.video_ingestion.schemas import (
 from app.modules.video_ingestion.storage_service import video_storage_service
 
 logger = logging.getLogger(__name__)
+
+settings = get_settings()
 
 COMPLETION_LEASE_DURATION = timedelta(minutes=10)
 
@@ -535,6 +537,35 @@ async def complete_video_upload(
             object_key=object_key,
             file_size_bytes=actual_size,
             uploaded_at=uploaded_at,
+        )
+
+        event_id = uuid4()
+
+        await repository.create_outbox_event(
+            db=db,
+            event_id=event_id,
+            aggregate_type="video",
+            aggregate_id=locked_video.id,
+            event_type="video.upload.completed",
+            deduplication_key=(
+                f"video.upload.completed:{locked_video.id}"
+            ),
+            event_version=1,
+            payload={
+                "event_id": str(event_id),
+                "event_type": "video.upload.completed",
+                "event_version": 1,
+                "aggregate_type": "video",
+                "aggregate_id": str(locked_video.id),
+                "occurred_at": uploaded_at.isoformat(),
+                "data": {
+                    "video_id": str(locked_video.id),
+                    "original_filename": locked_video.original_filename,
+                    "object_key": object_key,
+                    "file_size_bytes": actual_size,
+                    "content_type": locked_video.content_type,
+                },
+            },
         )
 
         return _build_upload_complete_response(

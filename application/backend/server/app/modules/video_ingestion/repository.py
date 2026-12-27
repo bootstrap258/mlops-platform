@@ -7,6 +7,7 @@ from uuid import UUID
 from app.modules.video_ingestion.models import (
     Frame,
     ProcessingJob,
+    OutboxEvent,
     ProcessingSegment,
     UploadPart,
     UploadSession,
@@ -287,3 +288,28 @@ async def list_upload_parts(
     )
 
     return list(result.all())
+
+async def create_outbox_event(
+    db: AsyncSession,
+    event_id: UUID,
+    aggregate_type: str,
+    aggregate_id: UUID,
+    event_type: str,
+    deduplication_key: str,
+    payload: dict,
+    event_version: int = 1,
+) -> OutboxEvent:
+    event = OutboxEvent(
+        id=event_id,
+        aggregate_type=aggregate_type,
+        aggregate_id=aggregate_id,
+        event_type=event_type,
+        deduplication_key=deduplication_key,
+        event_version=event_version,
+        payload=payload,
+    )
+
+    db.add(event)
+    await db.flush()
+
+    return event
